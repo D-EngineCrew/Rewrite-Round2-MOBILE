@@ -1,0 +1,130 @@
+name: Build APK - Sonic Round 2 Mobile
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      engine_repo:
+        description: "Repo del motor Psych Engine Mobile"
+        default: "FunkinPortingMobile/Psych-Engine-1.0.4-Mobile"
+      engine_ref:
+        description: "Rama/tag del motor"
+        default: "main"
+
+permissions:
+  contents: write
+
+env:
+  ENGINE_REPO: ${{ inputs.engine_repo || 'FunkinPortingMobile/Psych-Engine-1.0.4-Mobile' }}
+  ENGINE_REF: ${{ inputs.engine_ref || 'main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Liberar espacio en disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Node.js 24
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - name: Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.7
+
+      - name: Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          link-to-sdk: true
+
+      - name: Android SDK (plataforma y build-tools)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Memoria extra para Gradle (assets grandes)
+        run: |
+          mkdir -p ~/.gradle
+          echo "org.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
+          echo "org.gradle.daemon=false" >> ~/.gradle/gradle.properties
+
+      - name: Clonar motor Psych Engine Mobile
+        run: |
+          export GIT_TERMINAL_PROMPT=0
+          for r in "$ENGINE_REPO" FunkinPortingMobile/Psych-Engine-1.0.4-Mobile ryzen-x7/Psych-Engine-1.0.4-Mobile zachfnf16-creator/Psych-Engine-1.0.4-Mobile zyrofxx821/Psych-Engine-1.0.4-Mobile AleFunkin/AleF-Mobile; do
+            echo ">> probando $r"
+            if git ls-remote "https://github.com/$r.git" HEAD >/dev/null 2>&1; then
+              if git clone --depth 1 "https://github.com/$r.git" engine; then
+                echo "USANDO MOTOR: $r"
+                break
+              fi
+            fi
+          done
+          test -f engine/Project.xml || { echo "::error::Ningun repo de motor esta disponible"; exit 1; }
+          ls engine
+
+      - name: Instalar librerias Haxe
+        working-directory: engine
+        run: |
+          mkdir -p ~/haxelib && haxelib setup ~/haxelib
+          if [ -f setup/unix.sh ]; then
+            (cd setup && yes | sh unix.sh)
+          else
+            haxelib install hmm --quiet && haxelib run hmm install --quiet
+          fi
+          haxelib run lime setup -y -alias
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "$ANDROID_NDK_ROOT"
+          haxelib run lime config JAVA_HOME "$JAVA_HOME"
+          haxelib run lime config ANDROID_SETUP true
+          haxelib list
+
+      - name: Parchear motor (ventana falsa, wallpaper, touch)
+        run: bash tools/patch-engine.sh engine
+
+      - name: Meter el contenido del mod
+        run: |
+          set -e
+          mkdir -p engine/example_mods/Sonic
+          cp -r mods/Sonic/. engine/example_mods/Sonic/
+          bash tools/patch-content.sh engine/example_mods/Sonic
+          cp -r assets/. engine/assets/
+          du -sh engine/example_mods engine/assets
+
+      - name: Compilar APK
+        working-directory: engine
+        run: haxelib run lime build android -final -v
+
+      - name: Localizar APK
+        id: apk
+        run: |
+          mkdir -p out
+          find engine/export -name "*.apk" -exec cp -v {} out/ \;
+          ls -lh out
+          test -n "$(ls out/*.apk)"
+
+      - name: Publicar APK en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Sonic Round 2 Mobile - build ${{ github.run_number }}
+          prerelease: true
+          files: out/*.apk

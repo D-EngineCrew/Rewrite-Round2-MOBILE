@@ -1,0 +1,252 @@
+package mobile;
+
+import flixel.FlxG;
+import openfl.Lib;
+import openfl.display.Bitmap;
+import openfl.display.BitmapData;
+import openfl.display.PixelSnapping;
+import openfl.display.Shader;
+import openfl.events.Event;
+import openfl.filters.BitmapFilter;
+import openfl.filters.ShaderFilter;
+#if android
+import lime.system.JNI;
+#end
+
+/**
+ * Simula en Android lo que el mod hace en Windows con la ventana:
+ *  - "Ventana transparente": el color 0x131313 del juego se vuelve transparente y se ve
+ *    tu fondo de pantalla (wallpaper) detras, a pantalla completa.
+ *  - "Ventana que se mueve": el juego se desplaza/tiembla encima del wallpaper.
+ *
+ * Uso desde Lua:
+ *   setPropertyFromClass('mobile.WindowFX', 'transparent', true)
+ *   callMethodFromClass('mobile.WindowFX', 'kick', {dx, dy})
+ *   setPropertyFromClass('mobile.WindowFX', 'win.x', valor)   -- (reemplaza application.window.x)
+ */
+@:keep
+class WindowFX
+{
+	/** Ventana falsa: los scripts que hacian application.window.x/y/width/height escriben aqui. */
+	public static var win:FakeWindow = new FakeWindow();
+
+	/** Pixeles de escritorio -> pixeles de pantalla del cel. Ajustalo si el temblor es muy fuerte/debil. */
+	public static var pxScale:Float = 0.35;
+	/** Maximo desplazamiento permitido (fraccion del ancho/alto de pantalla). */
+	public static var maxShake:Float = 0.22;
+
+	public static var transparent(default, set):Bool = false;
+
+	static var inited:Bool = false;
+	static var wall:Bitmap;
+	static var filter:BitmapFilter;
+	static var savedFilters:Array<BitmapFilter> = null;
+	static var offX:Float = 0;
+	static var offY:Float = 0;
+	static var moved:Bool = false;
+
+	public static function init():Void
+	{
+		if (inited) return;
+		inited = true;
+		try
+		{
+			wall = new Bitmap(loadWallpaper(), PixelSnapping.NEVER, true);
+			wall.visible = false;
+			Lib.current.addChildAt(wall, 0);
+			filter = new ShaderFilter(new ChromaKeyShader());
+			Lib.current.stage.addEventListener(Event.RESIZE, function(_) layoutWall());
+			Lib.current.stage.addEventListener(Event.ENTER_FRAME, onFrame);
+			FlxG.signals.preStateSwitch.add(reset);
+			layoutWall();
+		}
+		catch (e:Dynamic)
+		{
+			trace('[WindowFX] init fallo: $e');
+		}
+	}
+
+	/** Mueve la "ventana" (en pixeles de escritorio, se escala con pxScale). */
+	public static function kick(dx:Float, dy:Float):Void
+	{
+		offX = dx * pxScale;
+		offY = dy * pxScale;
+		clampOffsets();
+	}
+
+	public static function reset():Void
+	{
+		transparent = false;
+		offX = offY = 0;
+		win.origin(null, null);
+	}
+
+	/** Lo usa FakeWindow cuando un script escribe window.x / window.y. */
+	public static function setFromWindow(x:Null<Float>, y:Null<Float>):Void
+	{
+		if (x != null) offX = (x - win.originX) * pxScale;
+		if (y != null) offY = (y - win.originY) * pxScale;
+		clampOffsets();
+	}
+
+	static function clampOffsets():Void
+	{
+		var st = Lib.current.stage;
+		var mx = st.stageWidth * maxShake;
+		var my = st.stageHeight * maxShake;
+		offX = Math.max(-mx, Math.min(mx, offX));
+		offY = Math.max(-my, Math.min(my, offY));
+	}
+
+	static function set_transparent(v:Bool):Bool
+	{
+		if (!inited || v == transparent) return transparent = v;
+		transparent = v;
+		var g = FlxG.game;
+		if (g != null)
+		{
+			if (v)
+			{
+				savedFilters = g.filters;
+				g.filters = [filter];
+			}
+			else
+			{
+				g.filters = (savedFilters != null) ? savedFilters : [];
+				savedFilters = null;
+			}
+		}
+		return v;
+	}
+
+	static function onFrame(_):Void
+	{
+		var g = FlxG.game;
+		if (g == null || wall == null) return;
+		var shaking = Math.abs(offX) > 0.5 || Math.abs(offY) > 0.5;
+		wall.visible = transparent || shaking;
+		if (shaking)
+		{
+			var bx = (FlxG.scaleMode != null) ? FlxG.scaleMode.offset.x : 0;
+			var by = (FlxG.scaleMode != null) ? FlxG.scaleMode.offset.y : 0;
+			g.x = bx + offX;
+			g.y = by + offY;
+			moved = true;
+		}
+		else if (moved)
+		{
+			g.x = (FlxG.scaleMode != null) ? FlxG.scaleMode.offset.x : 0;
+			g.y = (FlxG.scaleMode != null) ? FlxG.scaleMode.offset.y : 0;
+			moved = false;
+		}
+	}
+
+	static function layoutWall():Void
+	{
+		if (wall == null || wall.bitmapData == null) return;
+		var st = Lib.current.stage;
+		var s = Math.max(st.stageWidth / wall.bitmapData.width, st.stageHeight / wall.bitmapData.height); // "cover"
+		wall.scaleX = wall.scaleY = s;
+		wall.x = (st.stageWidth - wall.bitmapData.width * s) / 2;
+		wall.y = (st.stageHeight - wall.bitmapData.height * s) / 2;
+	}
+
+	static function loadWallpaper():BitmapData
+	{
+		#if android
+		try
+		{
+			var save = JNI.createStaticMethod("com/dylan/sonic/WallpaperHelper", "saveToCache", "()Ljava/lang/String;");
+			var path:String = save();
+			if (path != null && path != "" && sys.FileSystem.exists(path))
+			{
+				var bd = BitmapData.fromFile(path);
+				if (bd != null) return bd;
+			}
+		}
+		catch (e:Dynamic)
+		{
+			trace('[WindowFX] no pude leer el wallpaper: $e');
+		}
+		#end
+		return fallbackDesktop();
+	}
+
+	/** Si no hay permiso para leer el wallpaper: un "escritorio" oscuro con degradado. */
+	static function fallbackDesktop():BitmapData
+	{
+		var w = 640, h = 360;
+		var bd = new BitmapData(w, h, false, 0xFF0B1030);
+		for (y in 0...h)
+		{
+			var t = y / h;
+			var r = Std.int(10 + 40 * t), g = Std.int(16 + 20 * t), b = Std.int(48 + 90 * (1 - t));
+			bd.fillRect(new openfl.geom.Rectangle(0, y, w, 1), 0xFF000000 | (r << 16) | (g << 8) | b);
+		}
+		return bd;
+	}
+}
+
+class FakeWindow
+{
+	public var originX:Float = 0;
+	public var originY:Float = 0;
+	var _x:Float = 0;
+	var _y:Float = 0;
+
+	public var width:Float = 1280;
+	public var height:Float = 720;
+	public var opacity:Float = 1;
+	public var borderless:Bool = false;
+	public var title:String = "";
+
+	public var x(get, set):Float;
+	public var y(get, set):Float;
+
+	public function new() {}
+
+	/** En el cel el "centro" de la ventana es 0: los scripts mandan coordenadas y se usan como desplazamiento. */
+	public function origin(ox:Null<Float>, oy:Null<Float>):Void
+	{
+		originX = ox == null ? 0 : ox;
+		originY = oy == null ? 0 : oy;
+		_x = _y = 0;
+	}
+
+	function get_x():Float return _x;
+	function get_y():Float return _y;
+
+	function set_x(v:Float):Float
+	{
+		_x = v;
+		WindowFX.setFromWindow(v, null);
+		return v;
+	}
+
+	function set_y(v:Float):Float
+	{
+		_y = v;
+		WindowFX.setFromWindow(null, v);
+		return v;
+	}
+}
+
+/** Convierte el color 0x131313 en transparente (igual que SetLayeredWindowAttributes en Windows). */
+class ChromaKeyShader extends Shader
+{
+	@:glFragmentSource('
+		#pragma header
+		void main()
+		{
+			vec4 c = texture2D(bitmap, openfl_TextureCoordv);
+			vec3 key = vec3(19.0 / 255.0);
+			float d = distance(c.rgb / max(c.a, 0.0001), key);
+			float a = smoothstep(0.02, 0.06, d);
+			gl_FragColor = c * a;
+		}
+	')
+	public function new()
+	{
+		super();
+	}
+}
