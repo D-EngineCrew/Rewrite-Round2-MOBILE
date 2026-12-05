@@ -44,7 +44,7 @@ jobs:
           java-version: "17"
 
       - name: Haxe
-        uses: krdlab/setup-haxe@v1
+        uses: krdlab/setup-haxe@v2.1.0
         with:
           haxe-version: 4.3.7
 
@@ -81,24 +81,24 @@ jobs:
           test -f engine/Project.xml || { echo "::error::Ningun repo de motor esta disponible"; exit 1; }
           ls engine
 
-      - name: Instalar librerias Haxe
+      - name: Instalar librerias Haxe (setup/mobile.sh del motor)
         working-directory: engine
         run: |
+          set -x
           mkdir -p ~/haxelib && haxelib setup ~/haxelib
-          if [ -f setup/unix.sh ]; then
-            (cd setup && yes | sh unix.sh)
-          else
-            haxelib install hmm --quiet && haxelib run hmm install --quiet
-          fi
-          # instalar cualquier libreria que el Project.xml pida y falte (ej. android-manager)
-          for lib in $(grep -oE '<haxelib name="[^"]+"' Project.xml | sed 's/.*name="//;s/"//' | sort -u); do
-            if ! haxelib path "$lib" >/dev/null 2>&1; then
-              echo "::warning::falta $lib, instalando"
-              haxelib install "$lib" --quiet || true
-            fi
-          done
-          haxelib path android-manager >/dev/null 2>&1 || haxelib git android-manager https://github.com/DeveloperPorting-Stuff/android-manager || haxelib git android-manager https://github.com/BrenninhoTools/android-manager
-          haxelib run lime setup -y -alias
+          # mobile.sh instala el Lime MODIFICADO (lime-modified), linc_luajit movil y android-manager.
+          # Quitamos hxdiscord_rpc porque su fork es privado (git@github.com) y en Android no hace falta.
+          sed -e '/hxdiscord_rpc/d' -e '/^mkdir /d' -e '/mkdir ~\/haxelib/d' setup/mobile.sh > /tmp/mobile-ci.sh
+          sed -i 's#^cd \.\.#cd "$GITHUB_WORKSPACE/engine"#; s#^echo Makking.*##' /tmp/mobile-ci.sh
+          sh /tmp/mobile-ci.sh
+          # IMPORTANTE: "haxelib install openfl" arrastra el Lime oficial 8.1.2 y lo deja activo,
+          # pisando el lime-modified. Se vuelve a fijar el modificado (trae setVSync y ndll de Android).
+          haxelib git lime https://github.com/DeveloperPorting-Stuff/lime-modified main
+          haxelib path lime | head -3
+          test -d ~/haxelib/lime/git || { echo "::error::lime-modified no quedo instalado"; exit 1; }
+          # hxcpp fijado igual que el CI oficial del motor
+          haxelib git hxcpp https://github.com/FunkinCrew/hxcpp 5932340d095a7eea8635fe4d1355f1c0efd0b3c2
+          haxelib run lime rebuild hxcpp --quiet
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
           haxelib run lime config ANDROID_NDK_ROOT "$ANDROID_NDK_ROOT"
           haxelib run lime config JAVA_HOME "$JAVA_HOME"
