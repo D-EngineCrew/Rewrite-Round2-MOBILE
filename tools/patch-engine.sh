@@ -18,6 +18,14 @@ grep -q "example_mods" "$P" || perl -0pi -e 's#</project>#\t<assets path="exampl
 perl -0pi -e 's#[ \t]*<icon\b[^>]*/>\n?##g; s#</project>#\t<icon path="mobile_extra/icon.png" />\n</project>#' "$P"
 perl -0pi -e 's/<app\s+title="[^"]*"/<app title="Sonic Round 2 Mobile"/' "$P"
 
+# --- Discord: su fork Android es privado; se desactiva en Android ---
+perl -0pi -e 's#<define name="DISCORD_ALLOWED" unless="ios" />#<define name="DISCORD_ALLOWED" unless="ios || android" />#' "$P"
+
+# --- mods: copiar tal cual (sin type="template") ---
+# Con type='template' Lime pasa cada archivo del mod por haxe.Template y revienta con textos tipo "::" o "$$"
+# (ej. "Unexpected regexp_matched in - Voice Actor (Majin)"). Los mods no necesitan plantillas.
+perl -0pi -e "s#(<assets\s+path=['\"]example_mods['\"][^>]*?)\s+type=['\"]template['\"]#\$1#g" "$P"
+
 # --- Main.hx: arrancar WindowFX y TouchNav ---
 M="$ENG/source/Main.hx"
 if ! grep -q "WindowFX" "$M"; then
