@@ -7,7 +7,7 @@ on:
     inputs:
       engine_repo:
         description: "Repo del motor Psych Engine Mobile"
-        default: "MobilePorting/FNF-PsychEngine-Mobile"
+        default: "FunkinPortingMobile/Psych-Engine-1.0.4-Mobile"
       engine_ref:
         description: "Rama/tag del motor"
         default: "main"
@@ -16,7 +16,7 @@ permissions:
   contents: write
 
 env:
-  ENGINE_REPO: ${{ inputs.engine_repo || 'MobilePorting/FNF-PsychEngine-Mobile' }}
+  ENGINE_REPO: ${{ inputs.engine_repo || 'FunkinPortingMobile/Psych-Engine-1.0.4-Mobile' }}
   ENGINE_REF: ${{ inputs.engine_ref || 'main' }}
 
 jobs:
@@ -67,14 +67,29 @@ jobs:
           echo "org.gradle.daemon=false" >> ~/.gradle/gradle.properties
 
       - name: Clonar motor Psych Engine Mobile
-        run: git clone --depth 1 --branch "$ENGINE_REF" "https://github.com/$ENGINE_REPO.git" engine
+        run: |
+          export GIT_TERMINAL_PROMPT=0
+          for r in "$ENGINE_REPO" FunkinPortingMobile/Psych-Engine-1.0.4-Mobile ryzen-x7/Psych-Engine-1.0.4-Mobile zachfnf16-creator/Psych-Engine-1.0.4-Mobile zyrofxx821/Psych-Engine-1.0.4-Mobile AleFunkin/AleF-Mobile; do
+            echo ">> probando $r"
+            if git ls-remote "https://github.com/$r.git" HEAD >/dev/null 2>&1; then
+              if git clone --depth 1 "https://github.com/$r.git" engine; then
+                echo "USANDO MOTOR: $r"
+                break
+              fi
+            fi
+          done
+          test -f engine/Project.xml || { echo "::error::Ningun repo de motor esta disponible"; exit 1; }
+          ls engine
 
       - name: Instalar librerias Haxe
         working-directory: engine
         run: |
-          haxelib setup ~/haxelib
-          haxelib install hmm --quiet
-          haxelib run hmm install --quiet
+          mkdir -p ~/haxelib && haxelib setup ~/haxelib
+          if [ -f setup/unix.sh ]; then
+            (cd setup && yes | sh unix.sh)
+          else
+            haxelib install hmm --quiet && haxelib run hmm install --quiet
+          fi
           haxelib run lime setup -y -alias
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
           haxelib run lime config ANDROID_NDK_ROOT "$ANDROID_NDK_ROOT"
