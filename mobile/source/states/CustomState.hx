@@ -86,6 +86,21 @@ class CustomState extends MusicBeatState
 		{
 			script = new HScript(null, scriptPath, null, true);
 			script.set('game', this);
+			// Discord no existe en Android: los scripts del mod llaman DiscordClient.*, se les da uno vacio.
+			var discord:Dynamic = {};
+			for (fn in ['changePresence', 'getPresence', 'prepare', 'shutdown', 'initialize', 'clientPrefs'])
+				Reflect.setField(discord, fn, Reflect.makeVarArgs(function(_:Array<Dynamic>):Dynamic return null));
+			script.set('DiscordClient', discord);
+			// Clases que los scripts del mod usan sin importar (en el motor original ya venian cargadas).
+			script.set('CustomState', CustomState);
+			script.set('MusicBeatState', MusicBeatState);
+			var en:Enum<Dynamic> = Type.resolveEnum('flixel.text.FlxTextBorderStyle');
+			if (en != null)
+			{
+				var o:Dynamic = {};
+				for (c in en.getConstructors()) Reflect.setField(o, c, en.createByName(c));
+				script.set('FlxTextBorderStyle', o);
+			}
 			script.execute();
 			callScript('onCreate');
 		}

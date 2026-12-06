@@ -68,7 +68,7 @@ if ! grep -q "CustomState" "$MB"; then
 fi
 PT="$ENG/source/backend/Paths.hx"
 if ! grep -q "function hscript" "$PT"; then
-  perl -0pi -e 's/(\tstatic public function modFolders\(key:String\))/\tstatic public function hscript(key:String):String\n\t{\n\t\tvar file:String = key + \x27.hx\x27;\n\t\tvar m:String = modFolders(file);\n\t\tif(FileSystem.exists(m)) return m;\n\t\treturn getPath(file);\n\t}\n\n$1/' "$PT"
+  perl -0pi -e 's/(\tstatic public function modFolders\(key:String\))/\tstatic public function hscript(key:String):String\n\t{\n\t\tvar file:String = key + \x27.hx\x27;\n\t\tvar m:String = modFolders(file);\n\t\tif(FileSystem.exists(m)) return m;\n\t\treturn getPath(file);\n\t}\n\n\tstatic public function clearImageFromMemory(key:String):Void\n\t{\n\t\tvar found:Array<String> = [];\n\t\tfor(k in currentTrackedAssets.keys()) if(StringTools.endsWith(k, key) || StringTools.endsWith(k, key + \x27.png\x27)) found.push(k);\n\t\tfor(k in found)\n\t\t{\n\t\t\tvar g:FlxGraphic = currentTrackedAssets.get(k);\n\t\t\tif(g != null) destroyGraphic(g);\n\t\t\tcurrentTrackedAssets.remove(k);\n\t\t}\n\t}\n\n$1/' "$PT"
   grep -q "function hscript" "$PT" || warn "No pude agregar Paths.hscript"
 fi
 perl -pi -e 's/initialState:\s*TitleState,/initialState: states.CustomState,/' "$ENG/source/Main.hx"
