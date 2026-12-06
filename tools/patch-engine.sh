@@ -33,6 +33,12 @@ if ! grep -q "WindowFX" "$M"; then
   grep -q "WindowFX" "$M" || warn "No pude enganchar WindowFX en Main.hx (revisar a mano)"
 fi
 
+# --- Main.hx: re-medir la pantalla al volver a la app (evita el juego chico en una esquina) ---
+if ! grep -q "ResumeFix" "$M"; then
+  perl -0pi -e 's/(\t\tmobile\.TouchNav\.init\(\);\n)/$1\t\tmobile.ResumeFix.init();\n/' "$M"
+  grep -q "ResumeFix" "$M" || warn "No pude enganchar ResumeFix en Main.hx"
+fi
+
 # --- PlayState.hx: cosas que el mod usa y el Psych normal no trae ---
 PS="$ENG/source/states/PlayState.hx"
 if ! grep -q "checkpointTime" "$PS"; then
