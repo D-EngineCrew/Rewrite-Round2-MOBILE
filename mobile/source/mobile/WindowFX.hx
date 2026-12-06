@@ -5,6 +5,9 @@ import openfl.Lib;
 import openfl.display.Bitmap;
 import openfl.display.BitmapData;
 import openfl.display.PixelSnapping;
+import openfl.display.Shape;
+import openfl.geom.Point;
+import flixel.FlxCamera;
 import openfl.display.Shader;
 import openfl.events.Event;
 import openfl.filters.BitmapFilter;
@@ -124,7 +127,8 @@ class WindowFX
 		var g = FlxG.game;
 		if (g == null || wall == null) return;
 		var shaking = Math.abs(offX) > 0.5 || Math.abs(offY) > 0.5;
-		wall.visible = transparent || shaking;
+		wall.visible = true; // siempre se ve tu fondo en las barras / alrededor de la ventana
+		applyCrop(g);
 		if (shaking)
 		{
 			var bx = (FlxG.scaleMode != null) ? FlxG.scaleMode.offset.x : 0;
@@ -139,6 +143,80 @@ class WindowFX
 			g.y = (FlxG.scaleMode != null) ? FlxG.scaleMode.offset.y : 0;
 			moved = false;
 		}
+	}
+
+	static var masks:Map<FlxCamera, Shape> = new Map();
+
+	/** Recorta las camaras del juego a la "ventana" (ej. 820x720) para que no se vea el contenido extra. */
+	static function applyCrop(g:flixel.FlxGame):Void
+	{
+		try
+		{
+			var sm = FlxG.scaleMode;
+			var active = Std.isOfType(sm, MobileCropScaleMode)
+				&& (MobileCropScaleMode.winW < FlxG.initialWidth || MobileCropScaleMode.winH < FlxG.initialHeight);
+
+			var skip:Array<FlxCamera> = [];
+			var st:flixel.FlxState = FlxG.state;
+			if (st != null)
+			{
+				if (st.subState != null && Reflect.hasField(st.subState, 'hitboxCam')) {}
+				var hc:FlxCamera = Reflect.getProperty(st, 'hitboxCam');
+				if (hc != null) skip.push(hc);
+				if (st.subState != null)
+				{
+					var hs:FlxCamera = Reflect.getProperty(st.subState, 'hitboxCam');
+					if (hs != null) skip.push(hs);
+				}
+			}
+
+			var p0:Point = null;
+			var p1:Point = null;
+			if (active)
+			{
+				p0 = g.localToGlobal(new Point(0, 0));
+				p1 = g.localToGlobal(new Point(MobileCropScaleMode.winW * sm.scale.x, MobileCropScaleMode.winH * sm.scale.y));
+			}
+
+			for (cam in FlxG.cameras.list)
+			{
+				if (cam == null || cam.flashSprite == null) continue;
+				var m = masks.get(cam);
+				if (!active || skip.indexOf(cam) >= 0)
+				{
+					if (m != null)
+					{
+						cam.flashSprite.mask = null;
+						if (m.parent != null) m.parent.removeChild(m);
+						masks.remove(cam);
+					}
+					continue;
+				}
+				if (m == null)
+				{
+					m = new Shape();
+					Lib.current.addChild(m);
+					masks.set(cam, m);
+					cam.flashSprite.mask = m;
+				}
+				m.graphics.clear();
+				m.graphics.beginFill(0xFFFFFF, 1);
+				m.graphics.drawRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+				m.graphics.endFill();
+			}
+
+			// limpiar mascaras de camaras que ya no existen
+			for (c in masks.keys())
+			{
+				if (FlxG.cameras.list.indexOf(c) < 0)
+				{
+					var m2 = masks.get(c);
+					if (m2 != null && m2.parent != null) m2.parent.removeChild(m2);
+					masks.remove(c);
+				}
+			}
+		}
+		catch (e:Dynamic) {}
 	}
 
 	static function layoutWall():Void
@@ -187,6 +265,7 @@ class WindowFX
 	}
 }
 
+@:keep
 class FakeWindow
 {
 	public var originX:Float = 0;

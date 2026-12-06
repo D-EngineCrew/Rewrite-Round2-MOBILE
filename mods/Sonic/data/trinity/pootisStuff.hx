@@ -40,26 +40,8 @@ function onCreate()
 {
 	FlxG.autoPause = false;
 
-	majinVideo = new FlxVideoSprite();
-	majinVideo.load(Paths.video('majincutscene'));
-
-    xVideo = new FlxVideoSprite();
-	xVideo.load(Paths.video('xcutscenealt'));
-
-    fusionVideo = new FlxVideoSprite();
-	fusionVideo.load(Paths.video('fusioncutscene'));
-
-    lxVideo = new FlxVideoSprite();
-	lxVideo.load(Paths.video('lordxcutscene'));
-
-    videoArray = [majinVideo, xVideo, fusionVideo, lxVideo];
-    for (i in videoArray)
-    {
-        i.bitmap.rate = game.playbackRate;
-        i.alpha = 0.001;
-        i.cameras = [i == majinVideo ? game.camOther : game.camVideo];
-        game.add(i);
-    }
+	// MOBILE: los 4 videos ya no se cargan al empezar (4 reproductores a la vez tumbaban la app).
+	// Cada uno se crea justo cuando se necesita (ver makeVideo / playVideo).
 
     //PlayState.checkpointTime = 135000; // legacy
     //PlayState.checkpointTime = 277500; // rewrite
@@ -73,16 +55,22 @@ function onCreate()
 
 function onCreatePost()
 {
-    for (i in videoArray)
-    {
-        i.play(); // This fixes a visual issue where the video doesnt play until a little bit after it should
-		new FlxTimer().start(0.0001, function(tmr) {
-			i.pause();
-            i.bitmap.time = 0;
-		});
-    }
-
     FlxG.autoPause = true;
+}
+
+function makeVideo(name:String):FlxVideoSprite
+{
+    var v:FlxVideoSprite = null;
+    try {
+        v = new FlxVideoSprite();
+        v.load(Paths.video(name));
+        v.bitmap.rate = game.playbackRate;
+        v.alpha = 0.001;
+        v.cameras = [name == 'majincutscene' ? game.camOther : game.camVideo];
+        game.add(v);
+        videoArray.push(v);
+    } catch (e:Dynamic) { v = null; }
+    return v;
 }
 
 function swapNoteskin(tex)
@@ -195,13 +183,13 @@ function onEvent(e, v1, v2, sT)
 {
     switch (e)
     {
-        case "majin": playVideo(majinVideo, 20.00, sT); //20.00
+        case "majin": majinVideo = makeVideo("majincutscene"); playVideo(majinVideo, 20.00, sT); //20.00
 
-        case "xscene": playVideo(xVideo, 18.05, sT); //18.05
+        case "xscene": xVideo = makeVideo("xcutscenealt"); playVideo(xVideo, 18.05, sT); //18.05
 
-        case "fusion": playVideo(fusionVideo, 25.45, sT); // 25.45
+        case "fusion": fusionVideo = makeVideo("fusioncutscene"); playVideo(fusionVideo, 25.45, sT); // 25.45
 
-        case "lxscene": playVideo(lxVideo, 18.00, sT); // 18.00
+        case "lxscene": lxVideo = makeVideo("lordxcutscene"); playVideo(lxVideo, 18.00, sT); // 18.00
 
         case "setNoteskin": swapNoteskin(v1);
     }
@@ -209,12 +197,11 @@ function onEvent(e, v1, v2, sT)
 
 function playVideo(vid:FlxVideoSprite, endTime:Float, strumTime:Float)
 {
-    if (strumTime < PlayState.checkpointTime) return;
+    if (vid == null || strumTime < PlayState.checkpointTime) return;
 
     vid.screenCenter();
     vid.alpha = 1;
-    vid.bitmap.time = 0;
-    vid.resume();
+    vid.play();
     vid.offset.x = -230;
 
     if (vid == majinVideo) {
@@ -229,7 +216,7 @@ function playVideo(vid:FlxVideoSprite, endTime:Float, strumTime:Float)
         videosToDestroy.push(vid);
     });
 
-    if (vid == lxVideo) game.camVideo.flash(0xFF000000, 1);
+    if (vid == lxVideo && game.camVideo != null) game.camVideo.flash(0xFF000000, 1);
 }
 
 function onGameOver() {
