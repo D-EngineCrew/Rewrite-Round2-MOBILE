@@ -61,6 +61,7 @@ class WindowFX
 			Lib.current.stage.addEventListener(Event.RESIZE, function(_) layoutWall());
 			Lib.current.stage.addEventListener(Event.ENTER_FRAME, onFrame);
 			FlxG.signals.preStateSwitch.add(reset);
+			FlxG.signals.postUpdate.add(hideSongHitbox);
 			layoutWall();
 		}
 		catch (e:Dynamic)
@@ -145,6 +146,15 @@ class WindowFX
 		}
 	}
 
+	/** El hitbox de la cancion sigue recibiendo toques pero no se dibuja (los botones de colores estorbaban). */
+	static function hideSongHitbox():Void
+	{
+		var st = FlxG.state;
+		if (st == null || !Std.isOfType(st, states.PlayState)) return;
+		var hb:Dynamic = Reflect.getProperty(st, 'hitbox');
+		if (hb != null && hb.visible) hb.visible = false;
+	}
+
 	static var masks:Map<FlxCamera, Shape> = new Map();
 
 	/** Recorta las camaras del juego a la "ventana" (ej. 820x720) para que no se vea el contenido extra. */
@@ -169,6 +179,10 @@ class WindowFX
 					if (hs != null) skip.push(hs);
 				}
 			}
+
+			// el hitbox (1280 de ancho) se centra sobre la ventana simulada
+			var hbx:Float = active ? (MobileCropScaleMode.winW - FlxG.initialWidth) / 2 : 0;
+			for (hc in skip) if (hc.x != hbx) hc.x = hbx;
 
 			var p0:Point = null;
 			var p1:Point = null;
