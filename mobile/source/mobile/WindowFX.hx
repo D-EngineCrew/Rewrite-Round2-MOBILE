@@ -33,6 +33,9 @@ class WindowFX
 	/** Ventana falsa: los scripts que hacian application.window.x/y/width/height escriben aqui. */
 	public static var win:FakeWindow = new FakeWindow();
 
+	/** Reemplazo inofensivo de Lib.current.stage para los tweens de stageWidth/stageHeight (no deben tocar la pantalla real). */
+	public static var stageDummy:Dynamic = {stageWidth: 820.0, stageHeight: 720.0};
+
 	/** Pixeles de escritorio -> pixeles de pantalla del cel. Ajustalo si el temblor es muy fuerte/debil. */
 	public static var pxScale:Float = 0.35;
 	/** Maximo desplazamiento permitido (fraccion del ancho/alto de pantalla). */
@@ -184,6 +187,19 @@ class WindowFX
 			var hbx:Float = active ? (MobileCropScaleMode.winW - FlxG.initialWidth) / 2 : 0;
 			for (hc in skip) if (hc.x != hbx) hc.x = hbx;
 
+			// la ventana muestra siempre el centro del mundo de 1280x720: se ignoran los -230 de los scripts
+			if (Std.isOfType(sm, MobileCropScaleMode))
+			{
+				var cx:Float = (MobileCropScaleMode.winW - FlxG.initialWidth) / 2;
+				var cy:Float = (MobileCropScaleMode.winH - FlxG.initialHeight) / 2;
+				for (cam in FlxG.cameras.list)
+				{
+					if (cam == null || skip.indexOf(cam) >= 0) continue;
+					if (cam.x != cx) cam.x = cx;
+					if (cam.y != cy) cam.y = cy;
+				}
+			}
+
 			var p0:Point = null;
 			var p1:Point = null;
 			if (active)
@@ -287,8 +303,9 @@ class FakeWindow
 	var _x:Float = 0;
 	var _y:Float = 0;
 
-	public var width:Float = 1280;
-	public var height:Float = 720;
+	/** Ancho/alto de la ventana simulada (los scripts los animan para agrandarla hasta pantalla completa). */
+	public var width(get, set):Float;
+	public var height(get, set):Float;
 	public var opacity:Float = 1;
 	public var borderless:Bool = false;
 	public var title:String = "";
@@ -297,6 +314,33 @@ class FakeWindow
 	public var y(get, set):Float;
 
 	public function new() {}
+
+	function get_width():Float return MobileCropScaleMode.winW;
+	function get_height():Float return MobileCropScaleMode.winH;
+
+	function set_width(v:Float):Float
+	{
+		MobileCropScaleMode.winW = Std.int(Math.max(64, Math.min(FlxG.initialWidth, v)));
+		remeasure();
+		return v;
+	}
+
+	function set_height(v:Float):Float
+	{
+		MobileCropScaleMode.winH = Std.int(Math.max(64, Math.min(FlxG.initialHeight, v)));
+		remeasure();
+		return v;
+	}
+
+	static function remeasure():Void
+	{
+		if (FlxG.scaleMode != null && Std.isOfType(FlxG.scaleMode, MobileCropScaleMode))
+		{
+			var st = Lib.current.stage;
+			FlxG.scaleMode.onMeasure(st.stageWidth, st.stageHeight);
+		}
+	}
+
 
 	/** En el cel el "centro" de la ventana es 0: los scripts mandan coordenadas y se usan como desplazamiento. */
 	public function origin(ox:Null<Float>, oy:Null<Float>):Void

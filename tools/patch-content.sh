@@ -16,6 +16,7 @@ find "$MOD" \( -name "*.lua" -o -name "*.hx" \) -print0 | xargs -0 perl -0pi -e 
 #     Se declaran los imports dentro del propio codigo, que es la forma nativa.
 find "$MOD" -name "*.lua" -print0 | xargs -0 perl -0pi -e '
   s/runHaxeCode\(\s*\[\[(?!\s*import openfl\.Lib)/runHaxeCode([[import openfl.Lib; import mobile.WindowFX; /g;
+  s/FlxTween\.tween\(\s*Lib\.current\.stage\s*,/FlxTween.tween(WindowFX.stageDummy,/g;
   s/^[ \t]*Lib\.application\.window\.(x|y)\s*=[^\n;]*;[ \t]*(--[^\n]*)?\r?\n//mg;
 '
 

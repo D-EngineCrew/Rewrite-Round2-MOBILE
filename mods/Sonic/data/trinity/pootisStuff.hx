@@ -58,12 +58,21 @@ function onCreatePost()
     FlxG.autoPause = true;
 }
 
+function killVideo(v:FlxVideoSprite)
+{
+    if (v == null) return;
+    videoArray.remove(v);
+    videosToDestroy.remove(v);
+    try { game.remove(v, true); } catch (e:Dynamic) {}
+    try { v.destroy(); } catch (e:Dynamic) {}
+}
+
 function makeVideo(name:String):FlxVideoSprite
 {
     var v:FlxVideoSprite = null;
     try {
         v = new FlxVideoSprite();
-        v.load(Paths.video(name));
+        v.load(Paths.video(name), [':avcodec-hw=any']); // decodificacion por hardware (menos lag en celular)
         v.bitmap.rate = game.playbackRate;
         v.alpha = 0.001;
         v.cameras = [name == 'majincutscene' ? game.camOther : game.camVideo];
@@ -129,7 +138,7 @@ function onStepHit()
     switch (curStep)
     {
         case 208:
-            if (majinVideo != null) majinVideo.destroy(); //majins video is very inconsistent, sometimes it ends properly, sometimes it cuts away early, im fucking sick of it, lol
+            if (majinVideo != null) killVideo(majinVideo); //majins video is very inconsistent, sometimes it ends properly, sometimes it cuts away early, im fucking sick of it, lol
             FlxG.camera.alpha = 1;
 
         case 2507, 3920: if (ClientPrefs.data.shaders) game.camFX.setFilters([new ShaderFilter(game.getLuaObject('fisheyeShader').shader)]);
@@ -166,7 +175,7 @@ function onFocus() {
 }
 
 function onUpdatePost(e) { // snow was having issues with the videos not centering
-    for (i in videoArray) if (i.alpha == 1) i.screenCenter();
+    for (i in videoArray) if (i != null && i.alpha == 1) i.screenCenter();
 
     game.camFX.x = FlxG.camera.x;
     game.camFX.y = FlxG.camera.y;
@@ -176,7 +185,6 @@ function onUpdatePost(e) { // snow was having issues with the videos not centeri
     game.camFX.angle = FlxG.camera.angle;
 
     // safety net bullshit thank you snow for the idea
-    if (videosToDestroy.length > 0) for (i in videosToDestroy) if (i != null) i.destroy();
 }
 
 function onEvent(e, v1, v2, sT) 
@@ -213,7 +221,7 @@ function playVideo(vid:FlxVideoSprite, endTime:Float, strumTime:Float)
     new FlxTimer().start(endTime / game.playbackRate, function(tmr) {
         vid.alpha = 0.001;
         if (vid == majinVideo) FlxG.camera.alpha = 1;
-        videosToDestroy.push(vid);
+        killVideo(vid);
     });
 
     if (vid == lxVideo && game.camVideo != null) game.camVideo.flash(0xFF000000, 1);
@@ -225,6 +233,6 @@ function onGameOver() {
 }
 
 function onDestroy() {
-    for (i in videoArray) if (i != null) i.destroy();
+    for (i in videoArray.copy()) killVideo(i);
     Main.fpsVar.defaultColor = 0xFFFFFFFF;
 }
