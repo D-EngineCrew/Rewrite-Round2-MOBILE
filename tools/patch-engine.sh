@@ -36,7 +36,7 @@ fi
 # --- PlayState.hx: cosas que el mod usa y el Psych normal no trae ---
 PS="$ENG/source/states/PlayState.hx"
 if ! grep -q "checkpointTime" "$PS"; then
-  perl -0pi -e 's/(public static var STRUM_X\b[^\n]*\n)/$1\tpublic static var checkpointTime:Float = 0;\n\tpublic var windowOriginXPublic:Float = 0;\n\tpublic var windowOriginYPublic:Float = 0;\n\tpublic static function getStageSizeScaleMode():flixel.system.scaleModes.BaseScaleMode return new flixel.system.scaleModes.RatioScaleMode();\n\tpublic static function getRatioScaleMode():flixel.system.scaleModes.BaseScaleMode return new flixel.system.scaleModes.RatioScaleMode();\n/' "$PS"
+  perl -0pi -e 's/(public static var STRUM_X\b[^\n]*\n)/$1\tpublic static var checkpointTime:Float = 0;\n\tpublic var windowOriginXPublic:Float = 0;\n\tpublic var windowOriginYPublic:Float = 0;\n\tpublic static function getStageSizeScaleMode():flixel.system.scaleModes.BaseScaleMode return new mobile.MobileWindowScaleMode();\n\tpublic static function getRatioScaleMode():flixel.system.scaleModes.BaseScaleMode return new flixel.system.scaleModes.RatioScaleMode();\n/' "$PS"
   grep -q "checkpointTime" "$PS" || warn "No pude parchear PlayState.hx"
 fi
 grep -q "songVariation" "$PS" || perl -0pi -e 's/(public static var STRUM_X\b[^\n]*\n)/$1\tpublic static var songVariation:String = null;\n/' "$PS"
@@ -54,4 +54,18 @@ if ! grep -q "windowFuckery" "$FL"; then
   perl -0pi -e 's/(set\(\x27lowQuality\x27[^\n]*\n)/$1\t\tset(\x27windowFuckery\x27, ClientPrefs.data.windowFuckery);\n\t\tset(\x27windowClosing\x27, ClientPrefs.data.windowClosing);\n\t\tset(\x27checkpointTime\x27, PlayState.checkpointTime);\n/' "$FL"
   grep -q "windowFuckery" "$FL" || warn "No pude parchear FunkinLua.hx"
 fi
+# --- Estados con script (menus del mod): CustomState + Paths.hscript + switchState con script + arranque ---
+MB="$ENG/source/backend/MusicBeatState.hx"
+if ! grep -q "CustomState" "$MB"; then
+  perl -0pi -e 's/public static function switchState\(nextState:FlxState = null\) \{/public static function switchState(nextState:FlxState = null, ?script:String) {\n\t\tif(nextState != null && script != null && Std.isOfType(nextState, states.CustomState)) cast(nextState, states.CustomState).scriptPath = script;\n\t\tnextState = states.CustomState.redirect(nextState);/' "$MB"
+  grep -q "CustomState" "$MB" || warn "No pude parchear MusicBeatState.switchState"
+fi
+PT="$ENG/source/backend/Paths.hx"
+if ! grep -q "function hscript" "$PT"; then
+  perl -0pi -e 's/(\tstatic public function modFolders\(key:String\))/\tstatic public function hscript(key:String):String\n\t{\n\t\tvar file:String = key + \x27.hx\x27;\n\t\tvar m:String = modFolders(file);\n\t\tif(FileSystem.exists(m)) return m;\n\t\treturn getPath(file);\n\t}\n\n$1/' "$PT"
+  grep -q "function hscript" "$PT" || warn "No pude agregar Paths.hscript"
+fi
+perl -pi -e 's/initialState:\s*TitleState,/initialState: states.CustomState,/' "$ENG/source/Main.hx"
+grep -q "states.CustomState" "$ENG/source/Main.hx" || warn "No pude cambiar el estado inicial en Main.hx"
+
 echo "patch-engine terminado"

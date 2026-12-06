@@ -7,13 +7,10 @@ import backend.MusicBeatState;
 import backend.Discord;
 import flixel.text.FlxText;
 import flixel.addons.transition.FlxTransitionableState;
-import options.VisualsUISubState;
 import options.ControlsSubState;
 import options.GameplaySettingsSubState;
 import options.GraphicsSettingsSubState;
 import options.NoteOffsetState;
-import options.NotesSubState;
-import options.RewriteSettingsSubState;
 
 var bg:FlxSprite;
 var menuTitle:FlxSprite;
@@ -133,14 +130,14 @@ function selectSomething()
                 resizeWindow(1280, 720);
                 for (i in [bg, menuTitle, back, selector]) i.visible = false;
                 for (i in menuItems) for (o in i[1]) o.visible = false;
-                FlxG.camera.alpha = 0;
-                MusicBeatState.switchState(new ControlsSubState());
+                game.openSubState(new ControlsSubState());
 
             case 1:
                 selectedSomething = true;
                 FlxTween.tween(blueFade, {alpha: 1}, 0.5);
                 FlxG.camera.fade(0xFF000000, 0.7);
                 new FlxTimer().start(0.95, function(tmr) {
+                    resizeWindow(1280, 720);
                     MusicBeatState.switchState(new NoteOffsetState());
                 });
 

@@ -3,6 +3,7 @@ import backend.ClientPrefs;
 import backend.Highscore;
 import backend.Controls;
 import backend.Song;
+import backend.Difficulty;
 import backend.MusicBeatState;
 import backend.Discord;
 import states.CreditsState;
@@ -24,7 +25,7 @@ var special:FlxBackdrop;
 var curTransform:Bool = true;
 var menuTitle:FlxSprite;
 
-var menuItems:Array = [["TRACKS", true, null], ["SETTINGS", true, null], ["GALLERY", false, null], ["CREDITS", false, null]]; // Item, Unlocked by default, FlxText object (added later)
+var menuItems:Array = [["TRACKS", true, null], ["GALLERY", false, null], ["CREDITS", false, null], ["SETTINGS", true, null]]; // Item, Unlocked by default, FlxText object (added later)
 var sonicText:FlxText;
 var selector:FlxSprite;
 var curSelected:Int = 0;
@@ -47,6 +48,15 @@ var remixes:Array = [["", true], [ClientPrefs.data.remixedLegacySongs ? " Remixe
 var files:Array = [[], []];
 
 var page:Int = 0;
+
+// --- Selector de dificultad (agregado para la version movil) ---
+var diffMode:Bool = false;
+var diffConfirmed:Bool = false;
+var diffs:Array = [["EASY", "-easy"], ["NORMAL", ""], ["HARD", "-hard"]];
+var curDiff:Int = 1;
+var diffBg:FlxSprite;
+var diffTitle:FlxText;
+var diffTexts:Array = [];
 
 using StringTools;
 
@@ -74,8 +84,8 @@ function onCreate()
     if (FlxG.save.data.beatenTG || debug) for (i in songs) if (i[0] == "Trinity") i[1] = true;
 
     if (FlxG.save.data.beatenTrinity || debug) {
+        menuItems[1][1] = true;
         menuItems[2][1] = true;
-        menuItems[3][1] = true;
 
         for (i in remixes) i[1] = true;
     }
@@ -231,6 +241,21 @@ function onCreate()
         arrows.visible = !arrows.visible;
     }, 0);
     
+    diffBg = new FlxSprite(0, FlxG.height - 190).makeGraphic(FlxG.width, 190, 0xFF000000);
+    diffBg.alpha = 0.001;
+    game.add(diffBg);
+    diffTitle = new FlxText(0, diffBg.y + 14, FlxG.width, "DIFFICULTY");
+    diffTitle.setFormat(Paths.font("sonic2HUD.ttf"), 34, 0xFFFFFFFF, "center", FlxTextBorderStyle.SHADOW, 0xFF000000);
+    diffTitle.alpha = 0.001;
+    game.add(diffTitle);
+    for (i in 0...diffs.length) {
+        var t = new FlxText(i * (FlxG.width / 3), diffBg.y + 90, FlxG.width / 3, diffs[i][0]);
+        t.setFormat(Paths.font("sonic2HUD.ttf"), 46, 0xFFB4B4B4, "center", FlxTextBorderStyle.SHADOW, 0xFF000000);
+        t.alpha = 0.001;
+        diffTexts.push(t);
+        game.add(t);
+    }
+
     if (CustomState.dataSelect) changeMenus(true);
 
     Paths.clearUnusedMemory();
@@ -306,6 +331,24 @@ function changeSelection(change, silent)
             files[i][3].visible = files[i][5][1] ? false : true;
         }
     }
+}
+
+function showDifficulty(show:Bool)
+{
+    diffMode = show;
+    diffBg.alpha = show ? 0.85 : 0.001;
+    diffTitle.alpha = show ? 1 : 0.001;
+    for (t in diffTexts) t.alpha = show ? 1 : 0.001;
+    if (show) changeDiff(0, true);
+}
+
+function changeDiff(change:Int, silent:Bool)
+{
+    if (!silent) FlxG.sound.play(Paths.sound("scrollMenu"), 0.8);
+    curDiff += change;
+    if (curDiff > diffs.length - 1) curDiff = 0;
+    if (curDiff < 0) curDiff = diffs.length - 1;
+    for (i in 0...diffTexts.length) diffTexts[i].color = (i == curDiff) ? 0xFFFCFC00 : 0xFFB4B4B4;
 }
 
 function changeMix(change, ?silent = false)
@@ -394,9 +437,9 @@ function selectSomething()
                 switch (curSelected)
                 {
                     case 0: changeMenus(true);
-                    case 1: switchState("states/OptionsState", false);
-                    case 2: switchState("states/GalleryState", true);
-                    case 3: switchState("states/CreditsState", false);
+                    case 1: switchState("states/GalleryState", true);
+                    case 2: switchState("states/CreditsState", false);
+                    case 3: switchState("states/OptionsState", false);
                     case 4: switchState("states/EndCreditsState", true);
                 }
             });
@@ -412,6 +455,11 @@ function selectSomething()
             });
         }
     } else {
+        if (!diffConfirmed && songs[curSelected][1]) {
+            FlxG.sound.play(Paths.sound("scrollMenu"), 0.8);
+            showDifficulty(true);
+            return;
+        }
         selectedSomething = true;
         if (!songs[curSelected][1]) {
             FlxG.sound.play(Paths.sound("denied"));
@@ -438,9 +486,10 @@ function selectSomething()
             }
 
             new FlxTimer().start(1.25, function(tmr) {
-                PlayState.SONG = Song.loadFromJson(difficName, songName);
+                Difficulty.resetList();
+                PlayState.SONG = Song.loadFromJson(difficName + diffs[curDiff][1], songName);
                 PlayState.isStoryMode = false;
-                PlayState.storyDifficulty = 0;
+                PlayState.storyDifficulty = curDiff;
                 PlayState.songVariation = remixes[curSelectedRemix][0] == " Remixed" ? "remixed" : null;
                 FlxG.mouse.visible = false;
                 resizeWindow(1280, 720);
@@ -465,6 +514,21 @@ function resizeWindow(width:Int, height:Int)
 
 function onUpdate(e)
 {
+    if (diffMode) {
+        if (controls.UI_LEFT_P) changeDiff(-1, false);
+        if (controls.UI_RIGHT_P) changeDiff(1, false);
+        if (controls.ACCEPT) {
+            showDifficulty(false);
+            diffConfirmed = true;
+            selectSomething();
+            diffConfirmed = false;
+        } else if (controls.BACK) {
+            showDifficulty(false);
+            FlxG.sound.play(Paths.sound("cancelMenu"));
+        }
+        return;
+    }
+
     if (controls.justPressed("debug_1") && debug && !selectedSomething) {
         FlxG.camera.alpha = 0;
         MusicBeatState.switchState(new CustomState(), Paths.hscript("states/MasterEditorState"));
