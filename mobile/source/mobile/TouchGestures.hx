@@ -1,0 +1,144 @@
+package mobile;
+
+import flixel.FlxG;
+import flixel.input.touch.FlxTouch;
+import openfl.Lib;
+import openfl.events.KeyboardEvent;
+
+/**
+ * Control tactil por gestos para los menus del mod (reemplaza los botones blancos de TouchNav).
+ *   - Deslizar el dedo hacia ARRIBA / ABAJO / IZQUIERDA / DERECHA -> mueve la seleccion
+ *     (como en una lista del celular: arrastrar hacia arriba baja la seleccion, arrastrar hacia la izquierda avanza).
+ *   - Un toque rapido -> aceptar (OK).
+ *   - Un toque con dos dedos -> atras.
+ * Dentro de una cancion NO hace nada (ahi manda el hitbox del motor), salvo en pausa / game over.
+ */
+@:keep
+class TouchGestures
+{
+	static inline var KEY_UP:Int = 38;
+	static inline var KEY_DOWN:Int = 40;
+	static inline var KEY_LEFT:Int = 37;
+	static inline var KEY_RIGHT:Int = 39;
+	static inline var KEY_ENTER:Int = 13;
+	static inline var KEY_ESC:Int = 27;
+
+	static var inited:Bool = false;
+	static var tracking:Bool = false;
+	static var swiped:Bool = false;
+	static var ax:Float = 0;
+	static var ay:Float = 0;
+	static var heldTime:Float = 0;
+	static var maxTouches:Int = 0;
+	static var pendingRelease:Array<{code:Int, frames:Int}> = [];
+
+	/** Si es true, los gestos se invierten (arrastrar hacia abajo = bajar seleccion). */
+	public static var invert:Bool = false;
+
+	public static function init():Void
+	{
+		if (inited) return;
+		inited = true;
+		FlxG.signals.preUpdate.add(update);
+	}
+
+	static function enabled():Bool
+	{
+		var st = FlxG.state;
+		if (st == null) return false;
+		if (Std.isOfType(st, states.PlayState)) return st.subState != null; // pausa / game over
+		return true;
+	}
+
+	static function press(code:Int):Void
+	{
+		Lib.current.stage.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_DOWN, true, false, 0, code));
+		pendingRelease.push({code: code, frames: 2});
+	}
+
+	static function flushReleases():Void
+	{
+		var i = pendingRelease.length;
+		while (i-- > 0)
+		{
+			var p = pendingRelease[i];
+			if (--p.frames <= 0)
+			{
+				Lib.current.stage.dispatchEvent(new KeyboardEvent(KeyboardEvent.KEY_UP, true, false, 0, p.code));
+				pendingRelease.splice(i, 1);
+			}
+		}
+	}
+
+	static function update():Void
+	{
+		flushReleases();
+
+		if (!enabled())
+		{
+			tracking = false;
+			return;
+		}
+
+		var cur:FlxTouch = null;
+		var count:Int = 0;
+		for (t in FlxG.touches.list)
+		{
+			if (t.pressed)
+			{
+				count++;
+				if (cur == null) cur = t;
+			}
+		}
+
+		if (cur != null)
+		{
+			if (!tracking)
+			{
+				tracking = true;
+				swiped = false;
+				ax = cur.screenX;
+				ay = cur.screenY;
+				heldTime = 0;
+				maxTouches = count;
+				return;
+			}
+
+			heldTime += FlxG.elapsed;
+			if (count > maxTouches) maxTouches = count;
+
+			var st = Lib.current.stage;
+			var step:Float = Math.min(st.stageWidth, st.stageHeight) * 0.09;
+			var dx:Float = cur.screenX - ax;
+			var dy:Float = cur.screenY - ay;
+
+			if (Math.abs(dy) >= step && Math.abs(dy) >= Math.abs(dx))
+			{
+				var up:Bool = dy < 0;
+				if (invert) up = !up;
+				press(up ? KEY_DOWN : KEY_UP); // arrastrar hacia arriba = bajar la seleccion
+				ax = cur.screenX;
+				ay = cur.screenY;
+				swiped = true;
+			}
+			else if (Math.abs(dx) >= step && Math.abs(dx) > Math.abs(dy))
+			{
+				var left:Bool = dx < 0;
+				if (invert) left = !left;
+				press(left ? KEY_RIGHT : KEY_LEFT); // arrastrar hacia la izquierda = avanzar
+				ax = cur.screenX;
+				ay = cur.screenY;
+				swiped = true;
+			}
+		}
+		else if (tracking)
+		{
+			tracking = false;
+			if (!swiped)
+			{
+				if (maxTouches >= 2) press(KEY_ESC);
+				else if (heldTime < 0.4) press(KEY_ENTER);
+			}
+		}
+	}
+}

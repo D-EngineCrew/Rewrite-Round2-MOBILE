@@ -29,13 +29,13 @@ perl -0pi -e "s#(<assets\s+path=['\"]example_mods['\"][^>]*?)\s+type=['\"]templa
 # --- Main.hx: arrancar WindowFX y TouchNav ---
 M="$ENG/source/Main.hx"
 if ! grep -q "WindowFX" "$M"; then
-  perl -0pi -e 's/(addChild\(new FlxGame\([^\n]*\n)/$1\t\tmobile.WindowFX.init();\n\t\tmobile.TouchNav.init();\n/' "$M"
+  perl -0pi -e 's/(addChild\(new FlxGame\([^\n]*\n)/$1\t\tmobile.WindowFX.init();\n\t\tmobile.TouchGestures.init();\n/' "$M"
   grep -q "WindowFX" "$M" || warn "No pude enganchar WindowFX en Main.hx (revisar a mano)"
 fi
 
 # --- Main.hx: re-medir la pantalla al volver a la app (evita el juego chico en una esquina) ---
 if ! grep -q "ResumeFix" "$M"; then
-  perl -0pi -e 's/(\t\tmobile\.TouchNav\.init\(\);\n)/$1\t\tmobile.ResumeFix.init();\n/' "$M"
+  perl -0pi -e 's/(\t\tmobile\.TouchGestures\.init\(\);\n)/$1\t\tmobile.ResumeFix.init();\n/' "$M"
   grep -q "ResumeFix" "$M" || warn "No pude enganchar ResumeFix en Main.hx"
 fi
 
