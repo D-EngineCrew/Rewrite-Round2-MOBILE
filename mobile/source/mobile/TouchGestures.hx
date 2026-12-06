@@ -42,11 +42,27 @@ class TouchGestures
 		FlxG.signals.preUpdate.add(update);
 	}
 
+	static var hbHidden:Bool = false;
+	static var hbWasVisible:Bool = true;
+
 	static function enabled():Bool
 	{
 		var st = FlxG.state;
 		if (st == null) return false;
-		if (Std.isOfType(st, states.PlayState)) return st.subState != null; // pausa / game over
+		if (Std.isOfType(st, states.PlayState))
+		{
+			var ps:states.PlayState = cast st;
+			var sub = ps.subState != null; // pausa / game over
+			// el hitbox de la cancion se oculta/desactiva mientras hay un submenu encima
+			if (ps.hitbox != null)
+			{
+				if (sub && !hbHidden) { hbWasVisible = ps.hitbox.visible; hbHidden = true; }
+				if (sub) { ps.hitbox.visible = false; ps.hitbox.active = false; }
+				else if (hbHidden) { ps.hitbox.visible = hbWasVisible; ps.hitbox.active = true; hbHidden = false; }
+			}
+			return sub;
+		}
+		hbHidden = false;
 		return true;
 	}
 

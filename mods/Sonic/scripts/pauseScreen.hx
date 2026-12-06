@@ -52,6 +52,14 @@ function onCreatePost()
     return;
 }
 
+// el motor (Psych 1.0.4) tambien abre su pausa con el boton; se bloquea para usar solo esta
+function onPause()
+{
+    if (game.canPause && !PlayState.chartingMode && !isDead && thisCanOpen)
+        CustomSubstate.openCustomSubstate('pauseMenu', true);
+    return Function_Stop;
+}
+
 function onSongStart() {
     game.canPause = true;
     thisCanOpen = true;

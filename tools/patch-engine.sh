@@ -42,7 +42,7 @@ fi
 # --- PlayState.hx: cosas que el mod usa y el Psych normal no trae ---
 PS="$ENG/source/states/PlayState.hx"
 if ! grep -q "checkpointTime" "$PS"; then
-  perl -0pi -e 's/(public static var STRUM_X\b[^\n]*\n)/$1\tpublic static var checkpointTime:Float = 0;\n\tpublic var windowOriginXPublic:Float = 0;\n\tpublic var windowOriginYPublic:Float = 0;\n\tpublic static function getStageSizeScaleMode():flixel.system.scaleModes.BaseScaleMode return new mobile.MobileWindowScaleMode();\n\tpublic static function getRatioScaleMode():flixel.system.scaleModes.BaseScaleMode return new flixel.system.scaleModes.RatioScaleMode();\n/' "$PS"
+  perl -0pi -e 's/(public static var STRUM_X\b[^\n]*\n)/$1\tpublic static var checkpointTime:Float = 0;\n\tpublic var windowOriginXPublic:Float = 0;\n\tpublic var windowOriginYPublic:Float = 0;\n\tpublic static function getStageSizeScaleMode():flixel.system.scaleModes.BaseScaleMode return new mobile.MobileWindowScaleMode();\n\tpublic static function getRatioScaleMode():flixel.system.scaleModes.BaseScaleMode return new mobile.MobileCropScaleMode();\n/' "$PS"
   grep -q "checkpointTime" "$PS" || warn "No pude parchear PlayState.hx"
 fi
 grep -q "songVariation" "$PS" || perl -0pi -e 's/(public static var STRUM_X\b[^\n]*\n)/$1\tpublic static var songVariation:String = null;\n/' "$PS"
@@ -75,3 +75,10 @@ perl -pi -e 's/initialState:\s*TitleState,/initialState: states.CustomState,/' "
 grep -q "states.CustomState" "$ENG/source/Main.hx" || warn "No pude cambiar el estado inicial en Main.hx"
 
 echo "patch-engine terminado"
+
+# --- NoteSplash: un json vacio/ilegible (char 0) tumbaba la cancion al cargar (JsonParser "Invalid char 0") ---
+NS="$ENG/source/objects/NoteSplash.hx"
+if [ -f "$NS" ] && ! grep -q "safeSplashJson" "$NS"; then
+  perl -0pi -e 's/var config:Dynamic = haxe\.Json\.parse\(Paths\.getTextFromFile\(\x27\$path\.json\x27\)\);/var config:Dynamic = null; \/\/ safeSplashJson\n\t\t\tvar _js:String = Paths.getTextFromFile(\x27\$path.json\x27);\n\t\t\tif (_js != null) { while (_js.length > 0 \&\& (_js.charCodeAt(0) < 33 || _js.charCodeAt(0) == 0xFEFF)) _js = _js.substr(1); if (_js.length > 0) { try { config = haxe.Json.parse(_js); } catch (e:Dynamic) { config = null; } } }/' "$NS"
+  grep -q "safeSplashJson" "$NS" || warn "No se pudo parchear NoteSplash.hx"
+fi
