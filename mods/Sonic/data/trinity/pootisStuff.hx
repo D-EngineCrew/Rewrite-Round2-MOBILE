@@ -71,6 +71,8 @@ function makeVideo(name:String):FlxVideoSprite
 {
     var v:FlxVideoSprite = null;
     try {
+        // si el archivo no existe (ej. mayusculas distintas en Android) no se crea el video: asi no tumba el juego
+        if (!FileSystem.exists(Paths.video(name))) return null;
         v = new FlxVideoSprite();
         v.load(Paths.video(name), [':avcodec-hw=any']); // decodificacion por hardware (menos lag en celular)
         v.bitmap.rate = game.playbackRate;

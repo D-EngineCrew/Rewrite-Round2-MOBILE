@@ -100,3 +100,10 @@ if ! grep -q "camvideo" "$LU"; then
   perl -0pi -e 's/(\t\t\tcase \x27camother\x27 \| \x27other\x27: return PlayState\.instance\.camOther;\n)/$1\t\t\tcase \x27camvideo\x27 | \x27video\x27: return PlayState.instance.camVideo != null ? PlayState.instance.camVideo : PlayState.instance.camGame;\n\t\t\tcase \x27camfx\x27 | \x27fx\x27: return PlayState.instance.camFX != null ? PlayState.instance.camFX : PlayState.instance.camGame;\n/' "$LU"
   grep -q "camvideo" "$LU" || warn "No pude parchear LuaUtils.cameraFromString"
 fi
+
+# --- PlayState: el mundo de las canciones siempre mide 1280x720 (en los menus FlxG.width era 820 y descolocaba
+#     las flechas: "screenWidth", posicion del jugador, etc.) ---
+if ! grep -q "winW = FlxG.initialWidth" "$PS"; then
+  perl -0pi -e 's/(\toverride public function create\(\)\n\t\{\n)/$1\t\tFlxG.scaleMode = new mobile.MobileCropScaleMode();\n\t\tmobile.MobileCropScaleMode.winW = FlxG.initialWidth;\n\t\tmobile.MobileCropScaleMode.winH = FlxG.initialHeight;\n\t\tFlxG.scaleMode.onMeasure(openfl.Lib.current.stage.stageWidth, openfl.Lib.current.stage.stageHeight);\n/' "$PS"
+  grep -q "winW = FlxG.initialWidth" "$PS" || warn "No pude fijar el modo de escala al crear PlayState"
+fi
