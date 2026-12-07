@@ -107,3 +107,17 @@ if ! grep -q "winW = FlxG.initialWidth" "$PS"; then
   perl -0pi -e 's/(\toverride public function create\(\)\n\t\{\n)/$1\t\tFlxG.scaleMode = new mobile.MobileCropScaleMode();\n\t\tmobile.MobileCropScaleMode.winW = FlxG.initialWidth;\n\t\tmobile.MobileCropScaleMode.winH = FlxG.initialHeight;\n\t\tFlxG.scaleMode.onMeasure(openfl.Lib.current.stage.stageWidth, openfl.Lib.current.stage.stageHeight);\n/' "$PS"
   grep -q "winW = FlxG.initialWidth" "$PS" || warn "No pude fijar el modo de escala al crear PlayState"
 fi
+
+# --- Textos rojos de error: ocultos por defecto (se guardan en crash/script-errors.txt) ---
+if ! grep -q "ScriptLog.line" "$PS"; then
+  perl -0pi -e 's/(\tpublic function addTextToDebug\(text:String, color:FlxColor\) \{\n)/$1\t\tif (!mobile.ScriptLog.line(text)) return;\n/' "$PS"
+  grep -q "ScriptLog.line" "$PS" || warn "No pude ocultar los textos de error"
+fi
+
+# --- Flechas del oponente desactivadas por defecto (y forzadas al empezar la cancion) ---
+CP="$ENG/source/backend/ClientPrefs.hx"
+perl -pi -e 's/public var opponentStrums:Bool = true;/public var opponentStrums:Bool = false;/' "$CP"
+if ! grep -q "opponentStrums = false;" "$PS"; then
+  perl -0pi -e 's/(\t\tFlxG\.scaleMode = new mobile\.MobileCropScaleMode\(\);\n)/$1\t\tClientPrefs.data.opponentStrums = false;\n/' "$PS"
+  grep -q "opponentStrums = false;" "$PS" || warn "No pude desactivar las flechas del oponente"
+fi

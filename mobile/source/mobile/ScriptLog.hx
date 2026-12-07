@@ -15,6 +15,15 @@ class ScriptLog
 	static var counts:Map<String, Int> = new Map();
 	static var written:Int = 0;
 
+	/** false = los textos rojos de error/debug no salen en pantalla (igual se guardan en crash/script-errors.txt). */
+	public static var showErrors:Bool = false;
+
+	/** Lo llama PlayState.addTextToDebug: devuelve true si el texto debe dibujarse en pantalla. */
+	public static function line(text:String):Bool
+	{
+		return record('LOG', text, null) && showErrors;
+	}
+
 	public static function init():Void
 	{
 		try
