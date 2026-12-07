@@ -17,7 +17,7 @@ find "$MOD" \( -name "*.lua" -o -name "*.hx" \) -print0 | xargs -0 perl -0pi -e 
 find "$MOD" -name "*.lua" -print0 | xargs -0 perl -0pi -e '
   s/runHaxeCode\(\s*\[\[(?!\s*import openfl\.Lib)/runHaxeCode([[import openfl.Lib; import mobile.WindowFX; /g;
   s/FlxTween\.tween\(\s*Lib\.current\.stage\s*,/FlxTween.tween(WindowFX.stageDummy,/g;
-  s/^[ \t]*Lib\.application\.window\.(x|y)\s*=[^\n;]*;[ \t]*(--[^\n]*)?\r?\n//mg;
+  s/^([ \t]*)Lib\.application\.window\.(x|y)\s*=[^\n;]*;[ \t]*(--[^\n]*)?(\r?\n)/$1WindowFX.win.$2 = 0;$4/mg;
 '
 
 # 1c) shaders: en Android (GLSL ES) los globales no pueden inicializarse con variables del shader.

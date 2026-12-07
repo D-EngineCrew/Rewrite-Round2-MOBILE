@@ -1,0 +1,30 @@
+	// Android distingue mayusculas: en Windows "BfMonitor" y "Bfmonitor" son lo mismo. Se busca ignorando mayusculas.
+	static var _ciDirs:Map<String, Map<String, String>> = new Map();
+	static public function ciResolve(path:String):String
+	{
+		#if mobile
+		if(FileSystem.exists(path)) return path;
+		var parts:Array<String> = path.split('/');
+		var res:String = parts[0];
+		for(k in 1...parts.length)
+		{
+			var next:String = res + '/' + parts[k];
+			if(FileSystem.exists(next)) { res = next; continue; }
+			if(res == '' || !FileSystem.exists(res) || !FileSystem.isDirectory(res)) return path;
+			var m:Map<String, String> = _ciDirs.get(res);
+			if(m == null)
+			{
+				m = new Map();
+				for(f in FileSystem.readDirectory(res)) m.set(f.toLowerCase(), f);
+				_ciDirs.set(res, m);
+			}
+			var real:String = m.get(parts[k].toLowerCase());
+			if(real == null) return path;
+			res = res + '/' + real;
+		}
+		return res;
+		#else
+		return path;
+		#end
+	}
+

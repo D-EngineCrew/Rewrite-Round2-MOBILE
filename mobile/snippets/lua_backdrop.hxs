@@ -1,0 +1,29 @@
+		// --- fondos en bucle (FlxBackdrop) que el mod usaba desde Lua; no existen en Psych 1.0.4 (makeLuaBackdrop) ---
+		Lua_helper.add_callback(lua, "makeLuaBackdrop", function(tag:String, ?image:String = null, ?axes:String = "XY", ?spacingX:Float = 0, ?spacingY:Float = 0) {
+			tag = tag.replace('.', '');
+			LuaUtils.destroyObject(tag);
+			var ax:flixel.util.FlxAxes = switch((axes == null ? "xy" : axes).toLowerCase()) {
+				case "x": flixel.util.FlxAxes.X;
+				case "y": flixel.util.FlxAxes.Y;
+				case "none": flixel.util.FlxAxes.NONE;
+				default: flixel.util.FlxAxes.XY;
+			};
+			var bd:flixel.addons.display.FlxBackdrop = new flixel.addons.display.FlxBackdrop(null, ax, spacingX, spacingY);
+			if(image != null && image.length > 0) bd.loadGraphic(Paths.image(image));
+			MusicBeatState.getVariables().set(tag, bd);
+		});
+		Lua_helper.add_callback(lua, "addLuaBackdrop", function(tag:String, ?inFront:Bool = false) {
+			var mySprite:FlxSprite = MusicBeatState.getVariables().get(tag);
+			if(mySprite == null) return;
+
+			var instance = LuaUtils.getTargetInstance();
+			if(inFront)
+				instance.add(mySprite);
+			else
+			{
+				if(PlayState.instance == null || !PlayState.instance.isDead)
+					instance.insert(instance.members.indexOf(LuaUtils.getLowestCharacterGroup()), mySprite);
+				else
+					GameOverSubstate.instance.insert(GameOverSubstate.instance.members.indexOf(GameOverSubstate.instance.boyfriend), mySprite);
+			}
+		});

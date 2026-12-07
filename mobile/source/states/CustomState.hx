@@ -45,7 +45,16 @@ class CustomState extends MusicBeatState
 	{
 		if (s == null || Std.isOfType(s, CustomState)) return s;
 		var key:String = null;
-		if (Std.isOfType(s, states.MainMenuState) || Std.isOfType(s, states.FreeplayState) || Std.isOfType(s, states.StoryMenuState))
+		// al terminar Trinity (cancion completa, no por salir desde pausa) el mod muestra los creditos finales
+		var ps = states.PlayState.instance;
+		if (ps != null && ps.endingSong && !ps.isDead && !states.PlayState.chartingMode && states.PlayState.SONG != null
+			&& states.PlayState.SONG.song != null && states.PlayState.SONG.song.toLowerCase() == 'trinity'
+			&& (Std.isOfType(s, states.MainMenuState) || Std.isOfType(s, states.FreeplayState) || Std.isOfType(s, states.StoryMenuState)))
+		{
+			dataSelect = false;
+			key = 'states/EndCreditsState';
+		}
+		else if (Std.isOfType(s, states.MainMenuState) || Std.isOfType(s, states.FreeplayState) || Std.isOfType(s, states.StoryMenuState))
 			key = 'states/MainMenuState';
 		else if (Std.isOfType(s, states.TitleState))
 			key = 'states/TitleState';

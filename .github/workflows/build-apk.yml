@@ -96,7 +96,7 @@ jobs:
           haxelib git lime https://github.com/DeveloperPorting-Stuff/lime-modified main
           haxelib path lime | head -3
           test -d ~/haxelib/lime/git || { echo "::error::lime-modified no quedo instalado"; exit 1; }
-          # hxcpp fijado igual que el CI oficial del motor
+          # hxcpp de FunkinCrew (rama funkin; el commit 5932340 que usa el CI oficial ya no existe)
           haxelib git hxcpp https://github.com/FunkinCrew/hxcpp funkin
           haxelib run lime rebuild hxcpp --quiet
           haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
@@ -107,6 +107,17 @@ jobs:
 
       - name: Parchear motor (ventana falsa, wallpaper, touch)
         run: bash tools/patch-engine.sh engine
+
+      - name: Parche de seguridad de flixel (shader sin compilar no debe cerrar el juego)
+        run: |
+          set -e
+          FILES=$(find ~/haxelib/flixel -name FlxDrawQuadsItem.hx -o -name FlxDrawTrianglesItem.hx)
+          test -n "$FILES" || { echo "::error::No encontre FlxDrawQuadsItem.hx de flixel"; exit 1; }
+          for f in $FILES; do
+            perl -0pi -e 's/(\t\tvar shader = shader != null \? shader : graphics\.shader;\n)/$1\t\tif (shader == null || shader.bitmap == null) return; \/\/ parche movil\n/' "$f"
+            grep -q "parche movil" "$f" || { echo "::error::No pude parchear $f"; exit 1; }
+            echo "parcheado $f"
+          done
 
       - name: Meter el contenido del mod
         run: |

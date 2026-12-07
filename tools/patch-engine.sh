@@ -121,3 +121,15 @@ if ! grep -q "opponentStrums = false;" "$PS"; then
   perl -0pi -e 's/(\t\tFlxG\.scaleMode = new mobile\.MobileCropScaleMode\(\);\n)/$1\t\tClientPrefs.data.opponentStrums = false;\n/' "$PS"
   grep -q "opponentStrums = false;" "$PS" || warn "No pude desactivar las flechas del oponente"
 fi
+
+# --- Android distingue mayusculas/minusculas: rutas de mods ignorando mayusculas (BfMonitor.json -> Bfmonitor.png) ---
+if ! grep -q "ciResolve" "$PT"; then
+  SNIP="$ROOT/mobile/snippets/paths_ci.hxs" perl -0pi -e 'BEGIN{ local $/; open(F, "<", $ENV{SNIP}); $s = <F>; close F } s/(\tstatic public function modFolders\(key:String\))/$s$1/; s/var fileToCheck:String = (mods\([^\n]*\));\n(\t+)if\(FileSystem\.exists\(fileToCheck\)\)/var fileToCheck:String = ciResolve($1);\n$2if(FileSystem.exists(fileToCheck))/g' "$PT"
+  grep -q "ciResolve(mods(Mods.currentModDirectory" "$PT" || warn "No pude parchear Paths.modFolders (mayusculas)"
+fi
+
+# --- makeLuaBackdrop / addLuaBackdrop (fondos en bucle): sin ellos el script de Trinity se cortaba y faltaban escenas ---
+if ! grep -q "makeLuaBackdrop" "$FL"; then
+  SNIP="$ROOT/mobile/snippets/lua_backdrop.hxs" perl -0pi -e 'BEGIN{ local $/; open(F, "<", $ENV{SNIP}); $s = <F>; close F } s/(\t\tLua_helper\.add_callback\(lua, "addLuaSprite")/$s$1/' "$FL"
+  grep -q "makeLuaBackdrop" "$FL" || warn "No pude agregar makeLuaBackdrop"
+fi

@@ -1,3 +1,8 @@
+-- getTextHeight no existe en Psych 1.0.4
+if getTextHeight == nil then
+    function getTextHeight(tag) return getProperty(tag .. ".height") end
+end
+
 local flickerTimer = 0.2
 local flickerState = false
 local flickerActive = false
