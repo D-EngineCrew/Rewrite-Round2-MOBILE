@@ -38,6 +38,10 @@ if ! grep -q "ResumeFix" "$M"; then
   perl -0pi -e 's/(\t\tmobile\.TouchGestures\.init\(\);\n)/$1\t\tmobile.ResumeFix.init();\n/' "$M"
   grep -q "ResumeFix" "$M" || warn "No pude enganchar ResumeFix en Main.hx"
 fi
+if ! grep -q "ScriptLog" "$M"; then
+  perl -0pi -e 's/(\t\tmobile\.ResumeFix\.init\(\);\n)/$1\t\tmobile.ScriptLog.init();\n/' "$M"
+  grep -q "ScriptLog" "$M" || warn "No pude enganchar ScriptLog en Main.hx"
+fi
 
 # --- PlayState.hx: cosas que el mod usa y el Psych normal no trae ---
 PS="$ENG/source/states/PlayState.hx"
@@ -81,4 +85,11 @@ NS="$ENG/source/objects/NoteSplash.hx"
 if [ -f "$NS" ] && ! grep -q "safeSplashJson" "$NS"; then
   perl -0pi -e 's/var config:Dynamic = haxe\.Json\.parse\(Paths\.getTextFromFile\(\x27\$path\.json\x27\)\);/var config:Dynamic = null; \/\/ safeSplashJson\n\t\t\tvar _js:String = Paths.getTextFromFile(\x27\$path.json\x27);\n\t\t\tif (_js != null) { while (_js.length > 0 \&\& (_js.charCodeAt(0) < 33 || _js.charCodeAt(0) == 0xFEFF)) _js = _js.substr(1); if (_js.length > 0) { try { config = haxe.Json.parse(_js); } catch (e:Dynamic) { config = null; } } }/' "$NS"
   grep -q "safeSplashJson" "$NS" || warn "No se pudo parchear NoteSplash.hx"
+fi
+
+# --- camaras extra que usan los scripts de Trinity (camFX y camVideo existian en el motor propio) ---
+PS="$ENG/source/states/PlayState.hx"
+if ! grep -q "camFX" "$PS"; then
+  perl -0pi -e 's/(\tpublic var camOther:FlxCamera;)/$1\n\tpublic var camFX:FlxCamera;\n\tpublic var camVideo:FlxCamera;/; s/(\t\tFlxG\.cameras\.add\(camHUD, false\);)/\t\tcamFX = new FlxCamera();\n\t\tcamFX.bgColor.alpha = 0;\n\t\tcamVideo = new FlxCamera();\n\t\tcamVideo.bgColor.alpha = 0;\n\t\tFlxG.cameras.add(camFX, false);\n\t\tFlxG.cameras.add(camVideo, false);\n$1/' "$PS"
+  grep -q "camVideo = new FlxCamera" "$PS" || warn "No pude agregar camFX/camVideo a PlayState"
 fi
