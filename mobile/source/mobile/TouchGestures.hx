@@ -60,7 +60,8 @@ class TouchGestures
 				if (sub) { ps.hitbox.visible = false; ps.hitbox.active = false; }
 				else if (hbHidden) { ps.hitbox.visible = hbWasVisible; ps.hitbox.active = true; hbHidden = false; }
 			}
-			return sub;
+			// pantalla de resultados ("Press space button"): la cancion ya termino
+			return sub || ps.endingSong;
 		}
 		hbHidden = false;
 		return true;

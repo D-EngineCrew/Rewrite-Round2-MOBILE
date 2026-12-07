@@ -93,3 +93,10 @@ if ! grep -q "camFX" "$PS"; then
   perl -0pi -e 's/(\tpublic var camOther:FlxCamera;)/$1\n\tpublic var camFX:FlxCamera;\n\tpublic var camVideo:FlxCamera;/; s/(\t\tFlxG\.cameras\.add\(camHUD, false\);)/\t\tcamFX = new FlxCamera();\n\t\tcamFX.bgColor.alpha = 0;\n\t\tcamVideo = new FlxCamera();\n\t\tcamVideo.bgColor.alpha = 0;\n\t\tFlxG.cameras.add(camFX, false);\n\t\tFlxG.cameras.add(camVideo, false);\n$1/' "$PS"
   grep -q "camVideo = new FlxCamera" "$PS" || warn "No pude agregar camFX/camVideo a PlayState"
 fi
+
+# --- camaras 'video' y 'fx' por nombre en los scripts Lua (setObjectCamera(..., 'video')) ---
+LU="$ENG/source/psychlua/LuaUtils.hx"
+if ! grep -q "camvideo" "$LU"; then
+  perl -0pi -e 's/(\t\t\tcase \x27camother\x27 \| \x27other\x27: return PlayState\.instance\.camOther;\n)/$1\t\t\tcase \x27camvideo\x27 | \x27video\x27: return PlayState.instance.camVideo != null ? PlayState.instance.camVideo : PlayState.instance.camGame;\n\t\t\tcase \x27camfx\x27 | \x27fx\x27: return PlayState.instance.camFX != null ? PlayState.instance.camFX : PlayState.instance.camGame;\n/' "$LU"
+  grep -q "camvideo" "$LU" || warn "No pude parchear LuaUtils.cameraFromString"
+fi

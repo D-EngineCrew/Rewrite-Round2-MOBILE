@@ -75,7 +75,7 @@ function makeVideo(name:String):FlxVideoSprite
         v.load(Paths.video(name), [':avcodec-hw=any']); // decodificacion por hardware (menos lag en celular)
         v.bitmap.rate = game.playbackRate;
         v.alpha = 0.001;
-        v.cameras = [name == 'majincutscene' ? game.camOther : game.camVideo];
+        v.cameras = [name == 'majinCutscene' ? game.camOther : game.camVideo];
         game.add(v);
         videoArray.push(v);
     } catch (e:Dynamic) { v = null; }
@@ -191,13 +191,13 @@ function onEvent(e, v1, v2, sT)
 {
     switch (e)
     {
-        case "majin": majinVideo = makeVideo("majincutscene"); playVideo(majinVideo, 20.00, sT); //20.00
+        case "majin": majinVideo = makeVideo("majinCutscene"); playVideo(majinVideo, 20.00, sT); //20.00
 
-        case "xscene": xVideo = makeVideo("xcutscenealt"); playVideo(xVideo, 18.05, sT); //18.05
+        case "xscene": xVideo = makeVideo("xCutsceneAlt"); playVideo(xVideo, 18.05, sT); //18.05
 
         case "fusion": fusionVideo = makeVideo("fusioncutscene"); playVideo(fusionVideo, 25.45, sT); // 25.45
 
-        case "lxscene": lxVideo = makeVideo("lordxcutscene"); playVideo(lxVideo, 18.00, sT); // 18.00
+        case "lxscene": lxVideo = makeVideo("lordXCutscene"); playVideo(lxVideo, 18.00, sT); // 18.00
 
         case "setNoteskin": swapNoteskin(v1);
     }
@@ -210,7 +210,6 @@ function playVideo(vid:FlxVideoSprite, endTime:Float, strumTime:Float)
     vid.screenCenter();
     vid.alpha = 1;
     vid.play();
-    vid.offset.x = -230;
 
     if (vid == majinVideo) {
         new FlxTimer().start(0.1 / game.playbackRate, function(tmr) {
