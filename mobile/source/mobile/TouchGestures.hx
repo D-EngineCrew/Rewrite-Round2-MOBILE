@@ -54,6 +54,8 @@ class TouchGestures
 	}
 
 	static var backRequested:Bool = false;
+	static var fpsT:Float = 0;
+	static var fpsN:Int = 0;
 
 	#if android
 	static function onNativeKeyDown(code:lime.ui.KeyCode, mod:lime.ui.KeyModifier):Void
@@ -119,6 +121,19 @@ class TouchGestures
 	static function update():Void
 	{
 		flushReleases();
+
+		// medidor de FPS en crash/trail.txt (solo dentro de una cancion), para saber si el lag es real
+		if (FlxG.state is states.PlayState)
+		{
+			fpsT += FlxG.elapsed;
+			fpsN++;
+			if (fpsT >= 3)
+			{
+				ScriptLog.trail('fps ' + Math.round(fpsN / fpsT) + ' (limite ' + FlxG.updateFramerate + '/' + FlxG.drawFramerate + ', pref ' + backend.ClientPrefs.data.framerate + ')');
+				fpsT = 0;
+				fpsN = 0;
+			}
+		}
 
 		if (backRequested)
 		{
