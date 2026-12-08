@@ -1,5 +1,7 @@
 # Sonic-Round2-Mobile
 
+![Sonic Round 2](docs/portada.jpg)
+
 Port Android (APK) del mod de FNF **Sonic Round 2** (Psych Engine), compilado con GitHub Actions.
 
 - `./` -> assets y mod (se llena con `tools/importar-zips.sh` desde los zips originales; sin .exe/.dll).
