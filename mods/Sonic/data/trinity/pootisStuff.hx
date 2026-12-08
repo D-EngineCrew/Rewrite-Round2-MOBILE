@@ -225,7 +225,9 @@ function playVideo(vid:FlxVideoSprite, endTime:Float, strumTime:Float)
     }
 
     new FlxTimer().start(endTime / game.playbackRate, function(tmr) {
-        vid.alpha = 0.001;
+        // si el video ya se destruyo (paso 208 lo cierra antes), tocar vid.alpha da "Null Object Reference"
+        if (vid == null || videoArray.indexOf(vid) == -1) return;
+        try { vid.alpha = 0.001; } catch (e:Dynamic) {}
         if (vid == majinVideo) FlxG.camera.alpha = 1;
         killVideo(vid);
     });
