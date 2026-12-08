@@ -143,3 +143,10 @@ grep -q 'ScriptLog.trail("initLuaShader' "$SF" || warn "trail: no se pudo en Sha
 PS="$ENG/source/states/PlayState.hx"
 perl -0pi -e 's/(public function triggerEvent\(eventName:String, value1:String, value2:String, strumTime:Float\) \{\n)(?!\t*mobile\.ScriptLog)/$1\t\tmobile.ScriptLog.trail("event " + eventName + " | " + value1 + " | " + value2);\n/' "$PS"
 grep -q 'ScriptLog.trail("event' "$PS" || warn "trail: no se pudo en PlayState"
+
+# --- rendimiento: runHaxeCode volvia a "parsear" el mismo codigo en CADA llamada (el script de Trinity lo llama cada cuadro) ---
+HS="$ENG/source/psychlua/HScript.hx"
+if ! grep -q "_lastParsed" "$HS"; then
+  perl -0pi -e 's/(\t+)hs\.parse\(true\);/$1if (hs.scriptCode != hs._lastParsed) { hs.parse(true); hs._lastParsed = hs.scriptCode; } \/\/ movil: no re-parsear el mismo codigo/; s/(\tvar varsToBring\(default, set\):Any = null;)/$1\n\tvar _lastParsed:String = null;/' "$HS"
+  grep -q "_lastParsed = hs.scriptCode" "$HS" && grep -q "var _lastParsed" "$HS" || warn "No pude parchear el cache de runHaxeCode"
+fi

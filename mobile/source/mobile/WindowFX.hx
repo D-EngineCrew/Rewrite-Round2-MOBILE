@@ -158,7 +158,8 @@ class WindowFX
 		if (hb != null && hb.visible) hb.visible = false;
 	}
 
-	static var masks:Map<FlxCamera, Shape> = new Map();
+	static var cropMask:Shape = null;
+	static var lastCrop:String = '';
 
 	/** Recorta las camaras del juego a la "ventana" (ej. 820x720) para que no se vea el contenido extra. */
 	static function applyCrop(g:flixel.FlxGame):Void
@@ -208,41 +209,39 @@ class WindowFX
 				p1 = g.localToGlobal(new Point(MobileCropScaleMode.winW * sm.scale.x, MobileCropScaleMode.winH * sm.scale.y));
 			}
 
-			for (cam in FlxG.cameras.list)
+			// UNA sola mascara sobre el contenedor de camaras (antes habia una por camara: mucho mas lento).
+			// El hitbox de la cancion esta oculto, asi que no importa que tambien quede recortado.
+			var cont:openfl.display.Sprite = @:privateAccess g._inputContainer;
+			if (cont != null)
 			{
-				if (cam == null || cam.flashSprite == null) continue;
-				var m = masks.get(cam);
-				if (!active || skip.indexOf(cam) >= 0)
+				if (!active)
 				{
-					if (m != null)
+					if (cropMask != null)
 					{
-						cam.flashSprite.mask = null;
-						if (m.parent != null) m.parent.removeChild(m);
-						masks.remove(cam);
+						cont.mask = null;
+						if (cropMask.parent != null) cropMask.parent.removeChild(cropMask);
+						cropMask = null;
+						lastCrop = '';
 					}
-					continue;
 				}
-				if (m == null)
+				else
 				{
-					m = new Shape();
-					Lib.current.addChild(m);
-					masks.set(cam, m);
-					cam.flashSprite.mask = m;
-				}
-				m.graphics.clear();
-				m.graphics.beginFill(0xFFFFFF, 1);
-				m.graphics.drawRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
-				m.graphics.endFill();
-			}
-
-			// limpiar mascaras de camaras que ya no existen
-			for (c in masks.keys())
-			{
-				if (FlxG.cameras.list.indexOf(c) < 0)
-				{
-					var m2 = masks.get(c);
-					if (m2 != null && m2.parent != null) m2.parent.removeChild(m2);
-					masks.remove(c);
+					if (cropMask == null)
+					{
+						cropMask = new Shape();
+						Lib.current.addChild(cropMask);
+						cont.mask = cropMask;
+						lastCrop = '';
+					}
+					var key:String = Math.round(p0.x) + ',' + Math.round(p0.y) + ',' + Math.round(p1.x) + ',' + Math.round(p1.y);
+					if (key != lastCrop) // solo se redibuja si cambio (redibujar cada cuadro era lo que mas pesaba)
+					{
+						lastCrop = key;
+						cropMask.graphics.clear();
+						cropMask.graphics.beginFill(0xFFFFFF, 1);
+						cropMask.graphics.drawRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+						cropMask.graphics.endFill();
+					}
 				}
 			}
 		}

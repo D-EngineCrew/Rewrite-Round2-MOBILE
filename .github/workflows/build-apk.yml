@@ -136,14 +136,16 @@ jobs:
         id: apk
         run: |
           mkdir -p out
-          find engine/export -name "*.apk" -exec cp -v {} out/ \;
+          APK_FOUND=$(find engine/export -name "*.apk" | head -n 1)
+          test -n "$APK_FOUND"
+          cp -v "$APK_FOUND" out/Rewrite.apk
           ls -lh out
-          test -n "$(ls out/*.apk)"
 
       - name: Publicar APK en Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Sonic Round 2 Mobile - build ${{ github.run_number }}
-          prerelease: true
-          files: out/*.apk
+          name: Rewrite Round 2 APK (Release)
+          body_path: RELEASE_NOTES.md
+          prerelease: false
+          files: out/Rewrite.apk

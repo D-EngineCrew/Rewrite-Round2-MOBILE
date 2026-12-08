@@ -40,7 +40,36 @@ class TouchGestures
 		if (inited) return;
 		inited = true;
 		FlxG.signals.preUpdate.add(update);
+		#if android
+		// El triangulo (atras) de Android: Lime lo manda a "segundo plano" (moveTaskToBack). Se intercepta antes
+		// y se convierte en ESC: en menus = volver atras, en una cancion = pausar.
+		try
+		{
+			var win = Lib.application.window;
+			win.onKeyDown.add(onNativeKeyDown, false, 10000);
+			win.onKeyUp.add(onNativeKeyUp, false, 10000);
+		}
+		catch (e:Dynamic) {}
+		#end
 	}
+
+	static var backRequested:Bool = false;
+
+	#if android
+	static function onNativeKeyDown(code:lime.ui.KeyCode, mod:lime.ui.KeyModifier):Void
+	{
+		if (code == lime.ui.KeyCode.APP_CONTROL_BACK) Lib.application.window.onKeyDown.cancel();
+	}
+
+	static function onNativeKeyUp(code:lime.ui.KeyCode, mod:lime.ui.KeyModifier):Void
+	{
+		if (code == lime.ui.KeyCode.APP_CONTROL_BACK)
+		{
+			Lib.application.window.onKeyUp.cancel(); // evita que Lime mande la app a segundo plano
+			backRequested = true;
+		}
+	}
+	#end
 
 	static var hbHidden:Bool = false;
 	static var hbWasVisible:Bool = true;
@@ -90,6 +119,12 @@ class TouchGestures
 	static function update():Void
 	{
 		flushReleases();
+
+		if (backRequested)
+		{
+			backRequested = false;
+			press(KEY_ESC); // menus: atras / cancion: pausa (ESC es BACK y PAUSE en los controles)
+		}
 
 		if (!enabled())
 		{
