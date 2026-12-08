@@ -44,6 +44,31 @@ class ScriptLog
 		catch (e:Dynamic) {}
 	}
 
+	static var trailLines:Int = 0;
+	static var trailStarted:Bool = false;
+
+	/** Migas de pan: guarda en crash/trail.txt lo ultimo que hizo el juego (con memoria usada) para ubicar cierres sin error. */
+	public static function trail(msg:String):Void
+	{
+		if (trailLines > 4000) return;
+		trailLines++;
+		try
+		{
+			if (!FileSystem.exists('crash')) FileSystem.createDirectory('crash');
+			var f = trailStarted ? File.append('crash/trail.txt', false) : File.write('crash/trail.txt', false);
+			trailStarted = true;
+			var mem:Int = 0;
+			#if cpp
+			mem = Std.int(cpp.vm.Gc.memInfo(cpp.vm.Gc.MEM_INFO_USAGE) / 1048576);
+			#end
+			var pos:Int = 0;
+			try { pos = Std.int(backend.Conductor.songPosition); } catch (e:Dynamic) {}
+			f.writeString('[' + pos + 'ms ' + mem + 'MB] ' + msg + '\n');
+			f.close();
+		}
+		catch (e:Dynamic) {}
+	}
+
 	/** Devuelve true si el mensaje todavia debe mostrarse en pantalla. */
 	static function record(kind:String, x:Dynamic, pos:haxe.PosInfos):Bool
 	{

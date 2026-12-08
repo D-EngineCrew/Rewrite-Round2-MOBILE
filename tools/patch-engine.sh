@@ -133,3 +133,13 @@ if ! grep -q "makeLuaBackdrop" "$FL"; then
   SNIP="$ROOT/mobile/snippets/lua_backdrop.hxs" perl -0pi -e 'BEGIN{ local $/; open(F, "<", $ENV{SNIP}); $s = <F>; close F } s/(\t\tLua_helper\.add_callback\(lua, "addLuaSprite")/$s$1/' "$FL"
   grep -q "makeLuaBackdrop" "$FL" || warn "No pude agregar makeLuaBackdrop"
 fi
+
+# --- migas de pan (crash/trail.txt): eventos, sprites y shaders que se crean, para ubicar cierres sin error ---
+perl -0pi -e 's/(add_callback\(lua, "(makeLuaSprite|makeAnimatedLuaSprite|addLuaSprite|makeLuaBackdrop|addLuaBackdrop)", function\(tag:String[^\n]*\{\n)(?!\t*mobile\.ScriptLog)/$1\t\t\tmobile.ScriptLog.trail("$2 " + tag);\n/g' "$FL"
+grep -q 'ScriptLog.trail("makeLuaSprite' "$FL" || warn "trail: no se pudo en FunkinLua"
+SF="$ENG/source/psychlua/ShaderFunctions.hx"
+perl -0pi -e 's/(addLocalCallback\("(initLuaShader)", function\(name:String[^\n]*\{\n)(?!\t*mobile\.ScriptLog)/$1\t\t\tmobile.ScriptLog.trail("initLuaShader " + name);\n/; s/(addLocalCallback\("(setSpriteShader)", function\(obj:String, shader:String[^\n]*\{\n)(?!\t*mobile\.ScriptLog)/$1\t\t\tmobile.ScriptLog.trail("setSpriteShader " + obj + " " + shader);\n/' "$SF"
+grep -q 'ScriptLog.trail("initLuaShader' "$SF" || warn "trail: no se pudo en ShaderFunctions"
+PS="$ENG/source/states/PlayState.hx"
+perl -0pi -e 's/(public function triggerEvent\(eventName:String, value1:String, value2:String, strumTime:Float\) \{\n)(?!\t*mobile\.ScriptLog)/$1\t\tmobile.ScriptLog.trail("event " + eventName + " | " + value1 + " | " + value2);\n/' "$PS"
+grep -q 'ScriptLog.trail("event' "$PS" || warn "trail: no se pudo en PlayState"

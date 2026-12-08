@@ -2,6 +2,7 @@ import hxvlc.flixel.FlxVideoSprite;
 import flixel.FlxCamera;
 import backend.Conductor;
 import Main;
+import mobile.ScriptLog;
 
 // previously the video playing script was stolen from a silly billy port. THAT CHANGES NOW.
 // NO MORE RANDOM CRASHES. IT'S TIME.
@@ -61,6 +62,7 @@ function onCreatePost()
 function killVideo(v:FlxVideoSprite)
 {
     if (v == null) return;
+    ScriptLog.trail('video: destruyendo');
     videoArray.remove(v);
     videosToDestroy.remove(v);
     try { game.remove(v, true); } catch (e:Dynamic) {}
@@ -70,6 +72,7 @@ function killVideo(v:FlxVideoSprite)
 function makeVideo(name:String):FlxVideoSprite
 {
     var v:FlxVideoSprite = null;
+    ScriptLog.trail('video: cargando ' + name);
     try {
         // si el archivo no existe (ej. mayusculas distintas en Android) no se crea el video: asi no tumba el juego
         if (!FileSystem.exists(Paths.video(name))) return null;
@@ -80,6 +83,7 @@ function makeVideo(name:String):FlxVideoSprite
         v.cameras = [name == 'majinCutscene' ? game.camOther : game.camVideo];
         game.add(v);
         videoArray.push(v);
+        ScriptLog.trail('video: listo ' + name);
     } catch (e:Dynamic) { v = null; }
     return v;
 }
@@ -211,6 +215,7 @@ function playVideo(vid:FlxVideoSprite, endTime:Float, strumTime:Float)
 
     vid.screenCenter();
     vid.alpha = 1;
+    ScriptLog.trail('video: play');
     vid.play();
 
     if (vid == majinVideo) {
