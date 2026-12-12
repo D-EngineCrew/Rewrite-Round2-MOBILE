@@ -220,7 +220,7 @@ function playVideo(vid:FlxVideoSprite, endTime:Float, strumTime:Float)
 
     if (vid == majinVideo) {
         new FlxTimer().start(0.1 / game.playbackRate, function(tmr) {
-            game.camHUD.alpha = 1;
+            try { game.camHUD.alpha = 1; } catch (e:Dynamic) {} // el estado pudo cerrarse antes de que dispare
         });
     }
 
